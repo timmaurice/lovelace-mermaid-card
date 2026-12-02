@@ -77,6 +77,8 @@ Nineteen of Mermaid's diagram types, each on live Home Assistant states. Where t
 
 The editor is available in English and German. Contributions of further languages are welcome: add a file to `src/translation/` and import it in `src/localize.ts`.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
 ### HACS (Custom repository)
@@ -99,6 +101,8 @@ Install **Mermaid Card** and reload the browser.
 You can now add the card to your dashboard.
 
 </details>
+
+<!-- ha-marketplace:exclude-end -->
 
 Mermaid itself is bundled into the card (about 1.6 MB compressed) but only run when a diagram is shown.
 
