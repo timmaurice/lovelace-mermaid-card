@@ -263,6 +263,8 @@ automation: automation.hall_light
 
 The card reads the automation's config and latest trace over Home Assistant's websocket, which needs an admin user. Only automations with an `id` (those made in the UI, or with an `id` in YAML) keep traces; others are drawn without a run. `direction` and `scale` work as usual. A `parallel` block or a nested `sequence` shows as one step.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Development
 
 <details>
@@ -306,6 +308,8 @@ Global setup builds the card, starts the compose Home Assistant, onboards it thr
 `npm run catalog` renders the [catalog](#catalog) the same way and writes its screenshots to `docs/catalog` (needs ImageMagick and `cwebp`).
 
 </details>
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 
