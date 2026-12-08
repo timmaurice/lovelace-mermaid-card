@@ -696,7 +696,7 @@ describe('localize', () => {
 });
 
 describe('diagram header', async () => {
-  const { diagramType, stripHeader, withHeader } = await import('../src/header');
+  const { KEYWORDS, diagramType, stripHeader, withHeader } = await import('../src/header');
 
   it('reads a header behind front matter and comments, and nothing else', () => {
     expect(diagramType('flowchart LR\n  A --> B')).toBe('flowchart');
@@ -736,6 +736,22 @@ describe('diagram header', async () => {
     expect(withHeader('  A->>B: hi', 'sequenceDiagram', 'TB')).toBe('sequenceDiagram\n  A->>B: hi');
     expect(withHeader('---\ntitle: x\n---\n  "a": 1', 'pie')).toBe('---\ntitle: x\n---\npie\n  "a": 1');
     expect(withHeader('graph LR\n  A --> B', 'pie')).toBe('graph LR\n  A --> B');
+  });
+
+  it('knows every header Mermaid detects, so it adds no flowchart in front of one', async () => {
+    // Mermaid's own detector table: a diagram type a Mermaid bump adds fails here until KEYWORDS has it.
+    const { DETECTORS } = await import('../node_modules/mermaid/dist/generated/detectors.gen.js');
+    for (const { type, pattern } of DETECTORS) {
+      if (type === 'info') continue; // only shows Mermaid's version, and would take a flowchart's `info` node
+      expect(
+        [...KEYWORDS].some((k) => pattern.test(k)),
+        type,
+      ).toBe(true);
+    }
+    // Headers Mermaid 13 takes without `-beta`, which the prefix patterns above cannot tell apart.
+    for (const header of ['treemap', 'architecture', 'ishikawa', 'agentflow', 'json', 'yaml']) {
+      expect(withHeader(`${header}\n  x`)).toBe(`${header}\n  x`);
+    }
   });
 });
 

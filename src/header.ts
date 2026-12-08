@@ -20,7 +20,7 @@ export const DIAGRAM_TYPES = [
 const ALIASES: Record<string, string> = { graph: 'flowchart', stateDiagram: 'stateDiagram-v2' };
 
 /** Every keyword Mermaid accepts as a header, so a first line like `A --> B` is not mistaken for one. */
-const KEYWORDS = new Set<string>([
+export const KEYWORDS = new Set<string>([
   ...DIAGRAM_TYPES,
   ...Object.keys(ALIASES),
   'flowchart-elk',
@@ -39,13 +39,36 @@ const KEYWORDS = new Set<string>([
   'C4Component',
   'C4Dynamic',
   'C4Deployment',
+  'architecture',
   'architecture-beta',
   'packet',
   'packet-beta',
   'kanban',
   'radar-beta',
+  'treemap',
   'treemap-beta',
   'zenuml',
+  // New in Mermaid 13.
+  'agentflow',
+  'agentflow-beta',
+  'c4-beta',
+  'cynefin-beta',
+  'eventmodeling',
+  'ishikawa',
+  'ishikawa-beta',
+  'json',
+  'json-beta',
+  'railroad-beta',
+  'railroad-ebnf-beta',
+  'railroad-abnf-beta',
+  'railroad-peg-beta',
+  'swimlane-beta',
+  'treeView-beta',
+  'usecase-beta',
+  'venn-beta',
+  'wardley-beta',
+  'yaml',
+  'yaml-beta',
 ]);
 
 const DIRECTION = /^[ \t]+(TB|TD|BT|RL|LR)\b/;
