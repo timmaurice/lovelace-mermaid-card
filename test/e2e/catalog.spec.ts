@@ -296,6 +296,173 @@ xychart-beta
   commit id: "2026.11"
   merge dashboard`,
   },
+  // New in the card with Mermaid 13: types whose headers it did not know before.
+  {
+    file: 'swimlane',
+    title: 'Hall light automation',
+    content: `swimlane-beta
+  subgraph sensors [Sensors]
+    motion[Hall motion: {{ states('binary_sensor.hall_motion') }}]
+  end
+  subgraph ha [Home Assistant]
+    dark{Dark outside?}
+  end
+  subgraph lights [Lights]
+    hall[Hall light: {{ states('light.hall') }}]
+  end
+  motion --> dark -->|yes| hall`,
+  },
+  {
+    file: 'agentflow',
+    title: 'Voice assistant',
+    content: `agentflow LR
+  ask["Turn on the kitchen light"]@{ shape: input }
+  intent["Understand the intent"]@{ shape: task }
+  service["light.turn_on"]@{ shape: tool }
+  check["Light on?"]@{ shape: decision }
+  reply["Kitchen light is {{ states('light.kitchen') }}"]@{ shape: action }
+  ask --> intent --> service --> check
+  check -- yes --> reply
+  check --x service`,
+  },
+  {
+    file: 'ishikawa',
+    title: 'Why is it cold?',
+    content: `ishikawa
+  Living room at {{ states('sensor.living_room_temperature') }} °C
+  Heating
+    Heat pump {{ states('switch.heat_pump') }}
+    Thermostat battery {{ states('sensor.thermostat_battery') }} %
+  Windows
+    Window left open
+  Air
+    Humidity {{ states('sensor.living_room_humidity') }} %`,
+  },
+  {
+    file: 'venn',
+    title: 'Lights and motion',
+    content: `venn-beta
+  set Lights["Lights on: {{ states.light | selectattr('state', 'eq', 'on') | list | count }}"]
+  set Motion["Motion: {{ states.binary_sensor | selectattr('state', 'eq', 'on') | list | count }}"]
+  union Lights,Motion["Hall"]`,
+  },
+  {
+    file: 'treeview',
+    title: 'Home',
+    content: `treeView-beta
+  Home/
+    "Ground floor"/
+      Kitchen ## light {{ states('light.kitchen') }}
+      Hall ## motion {{ states('binary_sensor.hall_motion') }}
+    "First floor"/
+      Bedroom ## {{ states('sensor.bedroom_temperature') }} °C
+      Robot ## {{ states('vacuum.robot') }}`,
+  },
+  {
+    file: 'usecase',
+    title: 'Who does what',
+    content: `usecase-beta
+direction LR
+actor Family
+actor Guest
+systemBoundary "Home"
+  Unlock("Unlock the door")
+  Lights("Hall light: {{ states('light.hall') }}")
+  Alarm("Arm the alarm")
+end
+Family --> Unlock
+Family --> Alarm
+Family --> Lights
+Guest --> Lights`,
+  },
+  {
+    file: 'c4',
+    title: 'Smart home context',
+    content: `c4-beta context
+person family "Family" "Lives in the house"
+softwareSystem ha "Home Assistant" "Runs the automations"
+softwareSystem zigbee "Zigbee network" "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} lights on"
+softwareSystem weather "Weather service" "Forecast"
+family --> ha : "Uses" "App and dashboard"
+ha --> zigbee : "Switches"
+ha --> weather : "Asks"`,
+  },
+  {
+    file: 'eventmodeling',
+    title: 'Doorbell',
+    content: `eventmodeling
+
+tf 01 ui Doorbell
+tf 02 cmd Ring
+tf 03 evt DoorbellRang
+tf 04 rmo VisitorLog`,
+  },
+  {
+    file: 'cynefin',
+    title: 'Home repairs',
+    content: `cynefin-beta
+  clear
+    "Smoke alarm battery at {{ states('sensor.smoke_battery') }} %"
+  complicated
+    "Tune the heat pump curve"
+  complex
+    "Wi-Fi drops at night"
+  chaotic
+    "Water on the floor"
+  confusion
+    "A noise in the attic"`,
+  },
+  {
+    file: 'wardley',
+    title: 'Smart home value chain',
+    content: `wardley-beta
+anchor Family [0.95, 0.60]
+component Comfort [0.80, 0.55]
+component Home Assistant [0.60, 0.45]
+component Zigbee [0.40, 0.70]
+component Internet [0.20, 0.90]
+component Power [0.08, 0.95]
+Family -> Comfort
+Comfort -> Home Assistant
+Home Assistant -> Zigbee
+Home Assistant -> Internet
+Zigbee -> Power`,
+  },
+  {
+    file: 'railroad',
+    title: 'Voice command',
+    content: `railroad-ebnf-beta
+command = ( "turn on" | "turn off" ) , "the" , room , "light" ;
+room = "kitchen" | "living room" | "bedroom" | "hall" ;`,
+  },
+  {
+    file: 'json',
+    title: 'Thermostat state',
+    content: `json
+{
+  "entity_id": "climate.living_room",
+  "state": "{{ states('climate.living_room') }}",
+  "attributes": {
+    "current_temperature": {{ state_attr('climate.living_room', 'current_temperature') }},
+    "temperature": {{ state_attr('climate.living_room', 'temperature') }},
+    "hvac_action": "{{ state_attr('climate.living_room', 'hvac_action') }}"
+  }
+}`,
+  },
+  {
+    file: 'yaml',
+    title: 'Automation',
+    content: `yaml
+alias: Hall light on motion
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.hall_motion
+    to: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.hall`,
+  },
 ];
 
 // The states stay after the run, so the catalog dashboard keeps working when shown in the sidebar.
