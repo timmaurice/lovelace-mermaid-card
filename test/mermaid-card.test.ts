@@ -740,8 +740,8 @@ describe('diagram header', async () => {
 
   it('knows every header Mermaid detects, so it adds no flowchart in front of one', async () => {
     // Mermaid's own detector table: a diagram type a Mermaid bump adds fails here until KEYWORDS has it.
-    const { DETECTORS } = await import('../node_modules/mermaid/dist/generated/detectors.gen.js');
-    for (const { type, pattern } of DETECTORS) {
+    const { FIRST_PARTY } = await import('../node_modules/mermaid/dist/generated/registry.gen.js');
+    for (const { type, pattern } of FIRST_PARTY) {
       if (type === 'info') continue; // only shows Mermaid's version, and would take a flowchart's `info` node
       expect(
         [...KEYWORDS].some((k) => pattern.test(k)),
