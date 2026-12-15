@@ -426,6 +426,39 @@ export class MermaidCard extends LitElement {
       vars[`git${index}`] = color;
       vars[`gitBranchLabel${index}`] = '#ffffff';
       vars[`fillType${index}`] = color; // user journey sections
+      vars[`venn${index + 1}`] = color;
+    });
+    // Tree view, event modeling, cynefin and railroad switch to their dark colours only under a dark
+    // Mermaid theme, never under base with darkMode: their light boxes kept the light text of dark mode.
+    const [blue, orange, green, purple, red] = colors;
+    const amber = read('--amber-color') || '#ffc107';
+    // A named colour mixed into the card: a box that carries the text colour on a light and a dark card.
+    const tint = (color: string) => `color-mix(in srgb, ${color} 35%, ${vars.background})`;
+    Object.assign(vars, {
+      treeViewLabelColor: vars.textColor,
+      treeViewLineColor: vars.lineColor,
+      emSwimlaneBackgroundOdd: vars.primaryColor,
+      emSwimlaneBackgroundStroke: vars.noteBorderColor,
+      emUiFill: vars.background,
+      emUiStroke: vars.noteBorderColor,
+      emCommandFill: tint(blue),
+      emCommandStroke: blue,
+      emEventFill: tint(orange),
+      emEventStroke: orange,
+      emReadModelFill: tint(green),
+      emReadModelStroke: green,
+      emProcessorFill: tint(purple),
+      emProcessorStroke: purple,
+      cynefinComplexBg: tint(green),
+      cynefinComplicatedBg: tint(blue),
+      cynefinChaoticBg: tint(red),
+      cynefinClearBg: tint(amber),
+      cynefinConfusionBg: tint(purple),
+      cynefinCliffColor: red,
+      railroadTerminalFill: vars.primaryColor,
+      railroadTerminalStroke: vars.lineColor,
+      railroadTerminalTextColor: vars.textColor,
+      railroadRuleNameColor: vars.textColor,
     });
     const xyChart = { plotColorPalette: colors.join(',') }; // its own default is pale pastels
     // Its rings are light grey on any card, glaring on a dark one; a faint text colour suits both.
