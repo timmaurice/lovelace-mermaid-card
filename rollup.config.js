@@ -41,10 +41,9 @@ const MERMAID_ENTRY_ID = '\0mermaid-entry';
 const MERMAID_ENTRY = `import mermaid from 'mermaid';
 import elkLayouts from '@mermaid-js/layout-elk';
 import { icons } from '@mermaid-js/plugin-icons';
-mermaid.registerLayoutLoaders(elkLayouts);
-// Without this extension 13 draws every registered icon as its "?" placeholder. Not awaited: it
-// settles in microtasks, before the script's onload hands Mermaid to the card.
-mermaid.registerExternalDiagrams([icons]);
+// Without the icons extension 13 draws every registered icon as its "?" placeholder. Not awaited:
+// it settles in microtasks, before the script's onload hands Mermaid to the card.
+mermaid.registerPlugins([elkLayouts, icons]);
 export default mermaid;`;
 
 async function buildMermaid() {
