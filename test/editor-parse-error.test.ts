@@ -8,9 +8,10 @@ vi.mock('../src/mermaid', () => ({ loadMermaid: async () => ({}), listNodes }));
 
 const { MermaidCardEditor, parseErrorText } = await import('../src/editor');
 
-// Mermaid 12's message for `flowchart\nA -->`: it reports an unexpected end a line past the end.
-const MESSAGE = "Parse error on line 3:\nflowchartA -->\n--------------^\nExpecting 'AMP', 'COLON', got 'EOF'";
-const SHOWN = "Parse error on line 1: Expecting 'AMP', 'COLON', got 'EOF'";
+// Mermaid 13's message for `flowchart\nA -->`.
+const MESSAGE =
+  'Error at line 2, column 6: Expected a node id, got the end of the text.\n2 | A -->\n  |      ^\nExpected: a node id';
+const SHOWN = 'Error at line 1, column 6: Expected a node id, got the end of the text.';
 
 type Editor = InstanceType<typeof MermaidCardEditor>;
 const parseError = (editor: Editor) => (editor as unknown as { _parseError?: string })._parseError;
@@ -29,10 +30,13 @@ afterEach(() => {
 describe('parseErrorText', () => {
   it('drops the code excerpt and counts lines as the content field does', () => {
     expect(parseErrorText(MESSAGE, 'flowchart\nA -->')).toBe(SHOWN);
-    const midway = "Parse error on line 3:\n... A --> --> B\n-------^\nExpecting 'ID', got '-->'";
+    const midway =
+      'Error at line 3, column 7: Expected a node id, got `-->`.\n3 | A --> --> B\n  |       ^^^^\nExpected: a node id';
     expect(parseErrorText(midway, 'flowchart\nA --> B\nA --> --> B\nB --> C')).toBe(
-      "Parse error on line 2: Expecting 'ID', got '-->'",
+      'Error at line 2, column 7: Expected a node id, got `-->`.',
     );
+    const pie = 'Error at line 2, column 7: Unexpected character `x`.\n2 | "a" : x\n  |       ^';
+    expect(parseErrorText(pie, 'pie\n"a" : x')).toBe('Error at line 1, column 7: Unexpected character `x`.');
     expect(parseErrorText('No diagram type detected', 'x')).toBe('No diagram type detected');
   });
 });

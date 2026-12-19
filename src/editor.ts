@@ -55,16 +55,15 @@ export function suggestEntity(id: string, text: string | undefined, states: Reco
 
 /**
  * Mermaid's parse error for `text` as the content field can show it. The parsed text has a header
- * line the field leaves out, so line numbers move up by one; an unexpected end is reported a line
- * past the end. The code excerpt and its caret line are dropped: they only line up in a monospace
- * block, and the alert collapses the line breaks.
+ * line the field leaves out, so line numbers move up by one. The code excerpt (`3 | A --> --> B`),
+ * its caret line and the `Expected:` line that repeats the first are dropped: the excerpt only lines
+ * up in a monospace block, and the alert collapses the line breaks.
  */
 export function parseErrorText(message: string, text: string): string {
   const last = Math.max(1, text.split('\n').length - 1);
-  const lines = message.split('\n');
-  const caret = lines.findIndex((line) => /^-*\^\s*$/.test(line));
-  if (caret > 0) lines.splice(caret - 1, 2);
-  return lines
+  return message
+    .split('\n')
+    .filter((line) => !/^\s*\d*\s*\|/.test(line) && !line.startsWith('Expected: '))
     .join(' ')
     .replace(/\bline (\d+)/g, (_, line: string) => `line ${Math.min(last, Math.max(1, Number(line) - 1))}`);
 }
