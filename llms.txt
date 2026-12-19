@@ -31,7 +31,7 @@ entities:                 # optional; node or edge id -> entity
 
 1. If `content` contains `{{`, `{%` or a closed `{# … #}`, Home Assistant renders it as a template (websocket `render_template`, live). It re-renders when an entity the template reads changes, and every minute when it uses `now()`.
 2. The rendered text gets a header from `diagram_type`/`direction` unless it has its own.
-3. Mermaid draws it in strict security mode: no `click` callbacks or links, HTML in labels is sanitised.
+3. Mermaid draws it in strict security mode: no `click` callbacks or links, and markup in labels shows as text. Math in labels (`$$…$$`, KaTeX) is not supported.
 4. The SVG is themed from the Home Assistant theme (light and dark), fitted to the card (shrinks to 75 %, then scrolls sideways; a button opens it full size).
 5. Bindings in `entities` are applied to the drawn SVG, and again on every state change without redrawing.
 
@@ -89,7 +89,7 @@ entities:
 
 ## Examples
 
-Every example below renders as shown (tested against Home Assistant 2026.11 with Mermaid 12). Those on `sun.sun`, `zone.home`, `person`, `states` and the area and floor registry work in any installation. The others use demo helpers (`input_boolean.*`, `input_number.solar_power`, `input_number.*_temperature`, `input_select.robot_vacuum`): swap in your own entities.
+Every example below renders as shown (tested against Home Assistant 2026.11 with Mermaid 13). Those on `sun.sun`, `zone.home`, `person`, `states` and the area and floor registry work in any installation. The others use demo helpers (`input_boolean.*`, `input_number.solar_power`, `input_number.*_temperature`, `input_select.robot_vacuum`): swap in your own entities.
 
 ### Flowchart
 ```yaml

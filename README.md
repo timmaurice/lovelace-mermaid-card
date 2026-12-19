@@ -35,7 +35,7 @@ Any Mermaid an assistant writes can go straight into `content` (or into a sensor
 
 ## Catalog
 
-Nineteen of Mermaid's diagram types, each on live Home Assistant states. Where the type allows it, nodes are bound to entities: they take the state colour and run an action on tap. The YAML of every card is in [`test/e2e/catalog.spec.ts`](test/e2e/catalog.spec.ts); the end-to-end tests render all of them, and `npm run catalog` takes these screenshots again, in the light and the dark theme.
+Thirty-two of Mermaid's diagram types, each on live Home Assistant states. Where the type allows it, nodes are bound to entities: they take the state colour and run an action on tap. The YAML of every card is in [`test/e2e/catalog.spec.ts`](test/e2e/catalog.spec.ts); the end-to-end tests render all of them, and `npm run catalog` takes these screenshots again, in the light and the dark theme.
 
 <table>
   <tr>
@@ -70,6 +70,27 @@ Nineteen of Mermaid's diagram types, each on live Home Assistant states. Where t
   </tr>
   <tr>
     <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/gitgraph-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/gitgraph.webp" alt="Git graph: config history"></picture><br><b>Git graph</b><br><sub>config history</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/swimlane-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/swimlane.webp" alt="Swimlane: the hall light automation, lane by lane"></picture><br><b>Swimlane</b><br><sub>the hall light automation, lane by lane</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/agentflow-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/agentflow.webp" alt="Agent flow: a voice command to the light"></picture><br><b>Agent flow</b><br><sub>a voice command to the light</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/ishikawa-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/ishikawa.webp" alt="Ishikawa: why the living room is cold"></picture><br><b>Ishikawa</b><br><sub>why the living room is cold</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/venn-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/venn.webp" alt="Venn diagram: lights on and motion, counted live"></picture><br><b>Venn diagram</b><br><sub>lights on and motion, counted live</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/treeview-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/treeview.webp" alt="Tree view: every room with its live state"></picture><br><b>Tree view</b><br><sub>every room with its live state</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/usecase-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/usecase.webp" alt="Use case: who may do what at home"></picture><br><b>Use case</b><br><sub>who may do what at home</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/c4-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/c4.webp" alt="C4: the smart home in context"></picture><br><b>C4</b><br><sub>the smart home in context</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/eventmodeling-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/eventmodeling.webp" alt="Event modeling: a doorbell ring as events"></picture><br><b>Event modeling</b><br><sub>a doorbell ring as events</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/cynefin-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/cynefin.webp" alt="Cynefin: home repairs by kind"></picture><br><b>Cynefin</b><br><sub>home repairs by kind</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/wardley-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/wardley.webp" alt="Wardley map: the smart home value chain"></picture><br><b>Wardley map</b><br><sub>the smart home value chain</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/railroad-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/railroad.webp" alt="Railroad: the grammar of a voice command"></picture><br><b>Railroad</b><br><sub>the grammar of a voice command</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/json-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/json.webp" alt="JSON: a thermostat's state as a tree"></picture><br><b>JSON</b><br><sub>a thermostat's state as a tree</sub></td>
+    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/yaml-dark.webp"><img src="https://raw.githubusercontent.com/timmaurice/lovelace-mermaid-card/main/docs/catalog/yaml.webp" alt="YAML: an automation as a tree"></picture><br><b>YAML</b><br><sub>an automation as a tree</sub></td>
   </tr>
 </table>
 
@@ -225,6 +246,8 @@ direction: LR
 content: |
   HP@{ icon: "mdi:heat-pump", label: "Heat pump" } --> BOIL@{ icon: "mdi:water-boiler", label: "Boiler" }
 ```
+
+Math in labels (`$$…$$`, KaTeX) is not supported: Mermaid 13 moved it into a plugin the card does not bundle, to keep the card small.
 
 ### Diagrams built from entities
 
