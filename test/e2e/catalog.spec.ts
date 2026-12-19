@@ -37,10 +37,24 @@ const STATES: [string, string, Record<string, unknown>][] = [
   ['input_boolean.chore_filter', 'off', { friendly_name: 'Clean the vacuum filter' }],
   ['input_boolean.chore_bulb', 'off', { friendly_name: 'Replace hall bulb' }],
   ['input_boolean.chore_battery', 'on', { friendly_name: 'Smoke alarm battery' }],
+  ['input_boolean.chore_gutter', 'off', { friendly_name: 'Clean the gutters' }],
   ['sensor.door_battery', '82', { friendly_name: 'Door sensor', unit_of_measurement: '%' }],
   ['sensor.remote_battery', '18', { friendly_name: 'Remote', unit_of_measurement: '%' }],
   ['sensor.smoke_battery', '35', { friendly_name: 'Smoke alarm', unit_of_measurement: '%' }],
   ['sensor.thermostat_battery', '71', { friendly_name: 'Thermostat', unit_of_measurement: '%' }],
+  ['sensor.kitchen_temperature', '20.4', { friendly_name: 'Kitchen', unit_of_measurement: '°C' }],
+  ['sensor.bathroom_temperature', '23.1', { friendly_name: 'Bathroom', unit_of_measurement: '°C' }],
+  ['sensor.office_temperature', '20.8', { friendly_name: 'Office', unit_of_measurement: '°C' }],
+  ['sensor.living_room_co2', '820', { friendly_name: 'Living room CO2', unit_of_measurement: 'ppm' }],
+  ['sensor.bedroom_co2', '1150', { friendly_name: 'Bedroom CO2', unit_of_measurement: 'ppm' }],
+  ['sensor.living_room_illuminance', '320', { friendly_name: 'Living room light', unit_of_measurement: 'lx' }],
+  ['sensor.bedroom_illuminance', '80', { friendly_name: 'Bedroom light', unit_of_measurement: 'lx' }],
+  ['sensor.battery_level', '64', { friendly_name: 'Battery', unit_of_measurement: '%' }],
+  ['sensor.fridge_power', '140', { friendly_name: 'Fridge', unit_of_measurement: 'W' }],
+  ['sensor.oven_power', '590', { friendly_name: 'Oven', unit_of_measurement: 'W' }],
+  ['sensor.tv_power', '120', { friendly_name: 'TV', unit_of_measurement: 'W' }],
+  ['sensor.lights_power', '90', { friendly_name: 'Lights', unit_of_measurement: 'W' }],
+  ['sensor.desk_power', '210', { friendly_name: 'Desk', unit_of_measurement: 'W' }],
 ];
 
 type Card = { file: string; title: string } & Record<string, unknown>;
@@ -130,19 +144,22 @@ Dishwasher :dish, 12:30, 120m`,
     file: 'kanban',
     title: 'Chores',
     diagram_type: 'kanban',
-    content: `{%- set chores = expand('input_boolean.chore_filter', 'input_boolean.chore_bulb', 'input_boolean.chore_battery') %}
+    content: `{%- set chores = expand('input_boolean.chore_filter', 'input_boolean.chore_bulb', 'input_boolean.chore_battery', 'input_boolean.chore_gutter') %}
+{%- set who = {'chore_filter': 'Alex', 'chore_bulb': 'Sam', 'chore_battery': 'Alex', 'chore_gutter': 'Sam'} %}
+{%- set priority = {'chore_filter': 'Low', 'chore_bulb': 'High', 'chore_battery': 'Very High', 'chore_gutter': 'Low'} %}
 todo[To do]
 {%- for e in chores | selectattr('state', 'eq', 'off') %}
-  {{ e.object_id }}[{{ e.name }}]
+  {{ e.object_id }}[{{ e.name }}]@{ assigned: '{{ who[e.object_id] }}', priority: '{{ priority[e.object_id] }}' }
 {%- endfor %}
 done[Done]
 {%- for e in chores | selectattr('state', 'eq', 'on') %}
-  {{ e.object_id }}[{{ e.name }}]
+  {{ e.object_id }}[{{ e.name }}]@{ assigned: '{{ who[e.object_id] }}' }
 {%- endfor %}`,
     entities: {
       chore_filter: { entity: 'input_boolean.chore_filter', tap_action: { action: 'toggle' } },
       chore_bulb: { entity: 'input_boolean.chore_bulb', tap_action: { action: 'toggle' } },
       chore_battery: { entity: 'input_boolean.chore_battery', tap_action: { action: 'toggle' } },
+      chore_gutter: { entity: 'input_boolean.chore_gutter', tap_action: { action: 'toggle' } },
     },
   },
   {
@@ -196,7 +213,27 @@ Home,Everything else,{{ (states('sensor.solar_power') | float + states('sensor.g
   direction LR
   AREA ||--o{ DEVICE : contains
   DEVICE ||--|{ ENTITY : provides
-  ENTITY ||--o{ AUTOMATION : triggers`,
+  AUTOMATION }o--o{ ENTITY : watches
+  AREA {
+    string area_id PK
+    string name
+    string floor_id FK
+  }
+  DEVICE {
+    string device_id PK
+    string area_id FK
+    string model
+  }
+  ENTITY {
+    string entity_id PK "{{ states | count }} here"
+    string device_id FK
+    string state
+  }
+  AUTOMATION {
+    string id PK
+    string alias
+    string mode
+  }`,
   },
   {
     file: 'timeline',
@@ -225,9 +262,12 @@ config:
   xyChart: { height: 280 }
 ---
 xychart-beta
-  x-axis ["Living room", "Bedroom"]
-  y-axis "°C" 15 --> 25
-  bar [{{ states('sensor.living_room_temperature') }}, {{ states('sensor.bedroom_temperature') }}]`,
+  {%- set rooms = ['living_room', 'kitchen', 'bathroom', 'office', 'bedroom'] %}
+  {%- set target = state_attr('climate.living_room', 'temperature') %}
+  x-axis ["Living room", "Kitchen", "Bathroom", "Office", "Bedroom"]
+  y-axis "°C" 16 --> 25
+  bar [{% for room in rooms %}{{ states('sensor.' ~ room ~ '_temperature') }}{{ ', ' if not loop.last }}{% endfor %}]
+  line [{% for room in rooms %}{{ target }}{{ ', ' if not loop.last }}{% endfor %}]`,
   },
   {
     file: 'quadrant',
@@ -247,31 +287,50 @@ xychart-beta
   {
     file: 'radar',
     title: 'Room comfort',
+    // Each axis is a score out of 100: warmth against 22 °C, humidity against 45 %, CO2 above
+    // 400 ppm, light up to 400 lx.
     content: `radar-beta
-  axis t["Temperature"], h["Humidity"], l["Light"]
-  curve living["Living room"]{ {{ states('sensor.living_room_temperature') | float / 5 }}, {{ states('sensor.living_room_humidity') | float / 20 }}, {{ 5 if is_state('light.living_room', 'on') else 1 }} }
-  curve bed["Bedroom"]{ {{ states('sensor.bedroom_temperature') | float / 5 }}, {{ states('sensor.bedroom_humidity') | float / 20 }}, {{ 5 if is_state('light.bedroom', 'on') else 1 }} }
-  max 5`,
+  axis w["Warmth"], h["Humidity"], a["Air"], l["Light"], q["Quiet"]
+  {%- macro scores(room, quiet) %}{
+    {{- [100, states('sensor.' ~ room ~ '_temperature') | float / 22 * 100] | min | round(0) }},
+    {{- 100 - (states('sensor.' ~ room ~ '_humidity') | float - 45) | abs * 2 }},
+    {{- 100 - (states('sensor.' ~ room ~ '_co2') | float - 400) / 12 | round(0) }},
+    {{- [100, states('sensor.' ~ room ~ '_illuminance') | float / 4] | min | round(0) }}, {{ quiet }} }
+  {%- endmacro %}
+  curve living["Living room"]{{ scores('living_room', 60) }}
+  curve bed["Bedroom"]{{ scores('bedroom', 90) }}
+  max 100
+  ticks 4
+  graticule polygon`,
   },
   {
     file: 'treemap',
     title: 'Power by device',
     content: `treemap-beta
-"Home"
+"Heating"
     "Heat pump": {{ states('sensor.heat_pump_power') }}
+"Kitchen"
+    "Oven": {{ states('sensor.oven_power') }}
+    "Fridge": {{ states('sensor.fridge_power') }}
+"Laundry"
     "Washer": {{ states('sensor.washer_power') }}
-    "Everything else": {{ (states('sensor.solar_power') | float + states('sensor.grid_power') | float - states('sensor.heat_pump_power') | float - states('sensor.washer_power') | float) | round(0) }}`,
+"Living room"
+    "TV": {{ states('sensor.tv_power') }}
+    "Lights": {{ states('sensor.lights_power') }}
+"Office"
+    "Desk": {{ states('sensor.desk_power') }}`,
   },
   {
     file: 'block',
     title: 'Energy system',
     content: `block-beta
   columns 3
-  Solar Battery Grid
-  space:3
-  House["House<br>{{ (states('sensor.solar_power') | float + states('sensor.grid_power') | float) | round(0) }} W"]:3
-  Solar --> House
-  Battery --> House
+  Solar["Solar<br>{{ states('sensor.solar_power') }} W"] space Grid["Grid<br>{{ states('sensor.grid_power') }} W"]
+  space Inverter(("Inverter")) space
+  Battery[("Battery<br>{{ states('sensor.battery_level') }} %")] space House["House<br>{{ (states('sensor.solar_power') | float + states('sensor.grid_power') | float) | round(0) }} W"]
+  Solar --> Inverter
+  Inverter --> Battery
+  Inverter --> House
   Grid --> House`,
   },
   {
@@ -289,12 +348,209 @@ xychart-beta
     file: 'gitgraph',
     title: 'Config history',
     content: `gitGraph
-  commit id: "2026.10"
-  branch dashboard
-  commit id: "Energy view"
+  commit id: "Install"
+  commit id: "Energy dashboard" tag: "2026.10"
+  branch heating
+  commit id: "Heat pump"
   checkout main
-  commit id: "2026.11"
-  merge dashboard`,
+  branch lights
+  commit id: "Motion lights"
+  checkout heating
+  commit id: "Schedules"
+  checkout main
+  merge heating tag: "2026.11"
+  merge lights
+  commit id: "Backup"`,
+  },
+  // New in the card with Mermaid 13: types whose headers it did not know before.
+  {
+    file: 'swimlane',
+    title: 'Hall light automation',
+    content: `swimlane-beta
+  subgraph sensors [Sensors]
+    motion[Hall motion: {{ states('binary_sensor.hall_motion') }}]
+  end
+  subgraph ha [Home Assistant]
+    dark{Dark outside?}
+  end
+  subgraph lights [Lights]
+    hall[Hall light: {{ states('light.hall') }}]
+  end
+  motion --> dark -->|yes| hall`,
+  },
+  {
+    file: 'agentflow',
+    title: 'Voice assistant',
+    content: `agentflow LR
+  ask["Turn on the kitchen light"]@{ shape: input }
+  intent["Understand the intent"]@{ shape: task }
+  service["light.turn_on"]@{ shape: tool }
+  check["Light on?"]@{ shape: decision }
+  reply["Kitchen light is {{ states('light.kitchen') }}"]@{ shape: action }
+  ask --> intent --> service --> check
+  check -- yes --> reply
+  check --x service`,
+  },
+  {
+    file: 'ishikawa',
+    title: 'Why is it cold?',
+    content: `ishikawa
+  Living room at {{ states('sensor.living_room_temperature') }} °C
+  Heating
+    Heat pump {{ states('switch.heat_pump') }}
+    Flow temperature too low
+  Thermostat
+    Battery {{ states('sensor.thermostat_battery') }} %
+    Target {{ state_attr('climate.living_room', 'temperature') }} °C
+  Windows
+    Window left open
+    Draught at the door
+  Air
+    Humidity {{ states('sensor.living_room_humidity') }} %
+    Fan running`,
+  },
+  {
+    file: 'venn',
+    title: 'Lights and motion',
+    content: `venn-beta
+  set Lights["Lights on: {{ states.light | selectattr('state', 'eq', 'on') | list | count }}"]
+  set Motion["Motion: {{ states.binary_sensor | selectattr('state', 'eq', 'on') | list | count }}"]
+  union Lights,Motion["Hall"]`,
+  },
+  {
+    file: 'treeview',
+    title: 'Home',
+    // Folder names stay unquoted: a quoted "Ground floor"/ ends the folder, and its rows slip a
+    // level up. Mermaid draws the root as /, the home itself.
+    content: `treeView-beta
+  Ground floor/
+    Kitchen ## light {{ states('light.kitchen') }}
+    Hall ## motion {{ states('binary_sensor.hall_motion') }}
+    Living room ## {{ states('sensor.living_room_temperature') }} °C
+    Robot ## {{ states('vacuum.robot') }}
+  First floor/
+    Bedroom ## {{ states('sensor.bedroom_temperature') }} °C
+    Bathroom ## {{ states('sensor.bathroom_temperature') }} °C
+    Office ## {{ states('sensor.office_temperature') }} °C`,
+  },
+  {
+    file: 'usecase',
+    title: 'Who does what',
+    content: `usecase-beta
+direction LR
+actor Family
+actor Guest
+systemBoundary "Home"
+  Unlock("Unlock the door")
+  Lights("Hall light: {{ states('light.hall') }}")
+  Alarm("Arm the alarm")
+end
+Family --> Unlock
+Family --> Alarm
+Family --> Lights
+Guest --> Lights`,
+  },
+  {
+    file: 'c4',
+    title: 'Smart home context',
+    content: `c4-beta context
+person family "Family" "Lives in the house"
+softwareSystem ha "Home Assistant" "Runs the automations"
+softwareSystem zigbee "Zigbee network" "{{ states.light | selectattr('state', 'eq', 'on') | list | count }} lights on"
+softwareSystem weather "Weather service" "Forecast"
+family --> ha : "Uses" "App and dashboard"
+ha --> zigbee : "Switches"
+ha --> weather : "Asks"`,
+  },
+  {
+    file: 'eventmodeling',
+    title: 'Doorbell',
+    content: `eventmodeling
+
+tf 01 ui Doorbell
+tf 02 cmd Ring
+tf 03 evt DoorbellRang
+tf 04 rmo VisitorLog`,
+  },
+  {
+    file: 'cynefin',
+    title: 'Home repairs',
+    content: `cynefin-beta
+  clear
+    "Smoke alarm battery at {{ states('sensor.smoke_battery') }} %"
+  complicated
+    "Tune the heat pump curve"
+  complex
+    "Wi-Fi drops at night"
+  chaotic
+    "Water on the floor"
+  confusion
+    "A noise in the attic"`,
+  },
+  {
+    file: 'wardley',
+    title: 'Smart home value chain',
+    content: `---
+config:
+  wardley-beta: { width: 520, height: 400, labelFontSize: 13, axisFontSize: 12 }
+---
+wardley-beta
+anchor Family [0.95, 0.55]
+component Comfort [0.82, 0.40]
+component Safety [0.82, 0.70]
+component Automations [0.66, 0.30]
+component Home Assistant [0.52, 0.48]
+component Cameras [0.55, 0.78]
+component Zigbee [0.34, 0.66]
+component Cloud services [0.30, 0.86]
+component Internet [0.16, 0.92]
+component Power [0.06, 0.96]
+Family -> Comfort
+Family -> Safety
+Comfort -> Automations
+Safety -> Cameras
+Automations -> Home Assistant
+Cameras -> Home Assistant
+Home Assistant -> Zigbee
+Home Assistant -> Cloud services
+Cloud services -> Internet
+Zigbee -> Power
+Internet -> Power`,
+  },
+  {
+    file: 'railroad',
+    title: 'Voice command',
+    content: `railroad-ebnf-beta
+command = ( "turn on" | "turn off" ) , "the" , room , "light" ;
+room = "kitchen" | "living room" | "bedroom" | "hall" ;`,
+  },
+  {
+    file: 'json',
+    title: 'Thermostat state',
+    content: `json
+{
+  "entity_id": "climate.living_room",
+  "state": "{{ states('climate.living_room') }}",
+  "attributes": {
+    "current_temperature": {{ state_attr('climate.living_room', 'current_temperature') }},
+    "temperature": {{ state_attr('climate.living_room', 'temperature') }},
+    "hvac_action": "{{ state_attr('climate.living_room', 'hvac_action') }}"
+  }
+}`,
+  },
+  {
+    file: 'yaml',
+    title: 'Automation',
+    content: `yaml
+alias: Hall light on motion
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.hall_motion
+    to: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.hall`,
   },
 ];
 

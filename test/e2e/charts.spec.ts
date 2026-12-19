@@ -60,7 +60,7 @@ test('binds Gantt tasks and kanban items by id, mind maps, pies and sankeys by l
     pie.locator('.pieCircle').nth(1), // the second drawn slice is Dryer, the third legend entry
     pie.locator('.legend', { hasText: 'Dryer' }),
     gantt.locator('rect.task'),
-    kanban.locator('.node[id$="-card1"]'),
+    kanban.locator('.node[data-id="n:card1"]'),
     sankey.locator('.node-labels text', { hasText: 'Grid' }),
   ];
   for (const target of targets) {
@@ -78,7 +78,9 @@ test('binds Gantt tasks and kanban items by id, mind maps, pies and sankeys by l
 
   // Nodes take the state colour; chart slices keep theirs.
   await expect.poll(() => fill(gantt.locator('rect.task'))).toContain('--state-light-active-color');
-  await expect.poll(() => fill(kanban.locator('.node[id$="-card1"] > rect'))).toContain('--state-light-active-color');
+  await expect
+    .poll(() => fill(kanban.locator('.node[data-id="n:card1"] > rect')))
+    .toContain('--state-light-active-color');
   await expect
     .poll(() => fill(mindmap.locator('.mindmap-node', { hasText: 'Lamp (hall)' }).locator('rect, path').first()))
     .toContain('--state-light-active-color');
@@ -86,9 +88,9 @@ test('binds Gantt tasks and kanban items by id, mind maps, pies and sankeys by l
   expect(
     await mindmap
       .locator('.mindmap-node', { hasText: 'Lamp (hall)' })
-      .locator('span')
+      .locator('text')
       .first()
-      .evaluate((span) => span.style.getPropertyValue('color')),
+      .evaluate((text) => text.style.getPropertyValue('fill')),
   ).toBe('var(--primary-text-color)');
   expect(await fill(pie.locator('.pieCircle').nth(1))).toBe('');
   expect(consoleErrors).toEqual([]);
@@ -110,13 +112,11 @@ test('the editor lists ids and labels as binding keys for every bindable type', 
       editor.remove();
       return editor._nodes.map((node) => node.id);
     }, content);
-  // As the node shows it: a line break is a space, markdown is its text.
-  expect(await nodes('mindmap\nroot((Home))\n  kitchen[Kitchen<br>down]\n  hall("Lamp (hall)")\n  **Bath**')).toEqual([
-    'Home',
-    'Kitchen down',
-    'Lamp (hall)',
-    'Bath',
-  ]);
+  // As the node shows it: a line break is a space, markdown is its text. Mermaid 13 reads
+  // markdown in a mind map only inside a markdown string, so bare `**Bath**` keeps its stars.
+  expect(
+    await nodes('mindmap\nroot((Home))\n  kitchen[Kitchen<br>down]\n  hall("Lamp (hall)")\n  bath["`**Bath**`"]'),
+  ).toEqual(['Home', 'Kitchen down', 'Lamp (hall)', 'Bath']);
   expect(await nodes('pie\n  "Washer" : 30\n  "Dryer" : 70')).toEqual(['Washer', 'Dryer']);
   expect(await nodes('gantt\n  dateFormat YYYY-MM-DD\n  Wash :wash, 2026-01-01, 1d')).toEqual(['wash']);
   expect(await nodes('kanban\n  todo[Todo]\n    card1[Clean filter]')).toEqual(['todo', 'card1']);
