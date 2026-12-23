@@ -13,6 +13,10 @@ const CONTENT = [
   '  B --> C@{ img: "https://outside.example/px.png", label: "Porch", w: 40, h: 40 }',
   '  B --> D[Outside]',
   '  click D href "https://outside.example/" _blank',
+  // Without a scheme these look relative, but a browser reads them as another host.
+  '  B --> F@{ img: "//outside.example/px.png", label: "Garden", w: 40, h: 40 }',
+  '  B --> G[Network path]',
+  '  click G href "//outside.example/" _blank',
   '  B --> E[Energy]',
   '  click E href "/lovelace/energy"',
 ].join('\n');
@@ -27,7 +31,7 @@ test.beforeAll(async () => {
 
 test('labels stay inert, and links and images stay on this Home Assistant', async ({ page }) => {
   const outside: string[] = [];
-  await page.route('https://outside.example/**', (route) => {
+  await page.route(/^https?:\/\/outside\.example\//, (route) => {
     outside.push(route.request().url());
     return route.abort();
   });
