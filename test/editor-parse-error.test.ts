@@ -90,6 +90,16 @@ describe('editor parse error', () => {
     const ganttForm = ganttEditor.shadowRoot!.querySelector('ha-form') as unknown as { data: { diagram_type: string } };
     expect(ganttForm.data.diagram_type).toBe('gantt');
 
+    // A JSON diagram without its header reads as a dict, which arrives as an object.
+    const json = vi.fn((callback: (message: { result: unknown }) => void) => {
+      setTimeout(() => callback({ result: { state: 'heat' } }));
+      return Promise.resolve(() => undefined);
+    });
+    const jsonEditor = new MermaidCardEditor();
+    jsonEditor.hass = { states: {}, connection: { subscribeMessage: json } } as unknown as HomeAssistant;
+    await edit(jsonEditor, `{"state": "{{ states('climate.x') }}"}`, {});
+    expect(listNodes).toHaveBeenLastCalledWith('flowchart\n{\n  "state": "heat"\n}');
+
     // Without Home Assistant the templates are blanked: a guess, so no error.
     const offline = new MermaidCardEditor();
     await edit(offline, content, { error: MESSAGE });

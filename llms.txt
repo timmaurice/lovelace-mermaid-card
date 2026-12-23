@@ -31,7 +31,7 @@ entities:                 # optional; node or edge id -> entity
 
 1. If `content` contains `{{`, `{%` or a closed `{# … #}`, Home Assistant renders it as a template (websocket `render_template`, live). It re-renders when an entity the template reads changes, and every minute when it uses `now()`.
 2. The rendered text gets a header from `diagram_type`/`direction` unless it has its own.
-3. Mermaid draws it in strict security mode: no `click` callbacks or links, and markup in labels shows as text. Math in labels (`$$…$$`, KaTeX) is not supported.
+3. Mermaid draws it in its `stricter` security mode: links (`click B href`) and images (`A@{ img: … }`) work only with a path on this Home Assistant (`/lovelace/energy`, `/local/x.png`), `click … call` does nothing, and markup in labels shows as text. For an outside link, bind the node and give it a `url` action. Math in labels (`$$…$$`, KaTeX) is not supported.
 4. The SVG is themed from the Home Assistant theme (light and dark), fitted to the card (shrinks to 75 %, then scrolls sideways; a button opens it full size).
 5. Bindings in `entities` are applied to the drawn SVG, and again on every state change without redrawing.
 
@@ -80,6 +80,7 @@ entities:
 
 - **Home Assistant trims the rendered template**, so the first line loses its indentation. Where indentation is structure (mind map, kanban), write the top level at the start of the line and indent the rest relative to it.
 - **Hexagons collide with templates:** `A{{text}}` is read as a template. Write `A{{ '{{' }}text{{ '}}' }}` or wrap the diagram in `{% raw %}…{% endraw %}`.
+- **A quote in a state ends the label:** one `"` in a media title or text sensor breaks the whole diagram. Write it as `#quot;`: `{{ states('media_player.x') | replace('"', '#quot;') }}`.
 - **Colons separate fields** in Gantt tasks (`name :start, end`), timeline periods (`period : event`) and journey tasks (`task: score: actors`). Keep them out of names and periods: `| replace(':', ' ')`, or `strftime('%H.%M')` in a timeline period.
 - **Parentheses and brackets are shapes:** a friendly name like `Lamp (hall)` in an unquoted node or mind map line starts a shape. Quote it in `["…"]` or `| replace('(', '')`.
 - **Gantt `todayMarker`** uses the browser's clock and time zone; a `now()` milestone uses Home Assistant's. Use one, not both, when they can differ: `todayMarker off`.

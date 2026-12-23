@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bindNodes, edgeDuration, isActive, stateColor } from '../src/entities';
+import type { MermaidApi } from '../src/mermaid';
 import { TEMPLATE, type HassEntity, type HomeAssistant, type MermaidCardConfig } from '../src/types';
 
-const render = vi.fn(async () => ({
+const render = vi.fn<MermaidApi['render']>(async () => ({
   svg: '<svg><g class="node" data-id="A"><rect></rect></g><g class="node" data-id="B"><rect></rect></g></svg>',
 }));
-const initialize = vi.fn();
 vi.mock('../src/mermaid', () => ({
-  loadMermaid: async () => ({ initialize, render }),
+  loadMermaid: async () => ({ render }),
   listNodes: async () => ({
     nodes: [
       { id: 'A', label: 'A – Heat pump' },
@@ -19,6 +19,7 @@ vi.mock('../src/mermaid', () => ({
 const { MermaidCard, applyDirection, cropDiagram, sizeDiagram } = await import('../src/mermaid-card');
 const { MermaidCardEditor, suggestEntity } = await import('../src/editor');
 const { localize } = await import('../src/localize');
+const { withHeader } = await import('../src/header');
 
 const entity = (entity_id: string, state: string): HassEntity => ({ entity_id, state, attributes: {} });
 
@@ -285,7 +286,7 @@ describe('MermaidCard', () => {
     await vi.waitFor(() => expect(card.shadowRoot!.querySelector('.node rect')).not.toBeNull());
 
     expect(subscribe).not.toHaveBeenCalled();
-    expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart LR\n A --> B');
+    expect(render.mock.lastCall![1]).toBe('flowchart LR\n A --> B');
     const rect = () => card.shadowRoot!.querySelector<SVGRectElement>('[data-id="A"] rect')!;
     expect(rect().style.getPropertyValue('fill')).toContain('inactive');
 
@@ -316,7 +317,7 @@ describe('MermaidCard', () => {
     card.hass = { ...makeHass({}), themes: { darkMode: true } };
     document.body.append(card);
     await vi.waitFor(() => expect(card.shadowRoot!.querySelector('svg')).not.toBeNull());
-    expect(initialize.mock.lastCall![0]).toMatchObject({ themeVariables: { darkMode: true } });
+    expect(render.mock.lastCall![2]!.config).toMatchObject({ themeVariables: { darkMode: true } });
     card.remove();
   });
 
@@ -337,11 +338,11 @@ describe('MermaidCard', () => {
     card.setConfig({ type: 'custom:mermaid-card', content: '  A --> B', direction: 'TB' });
     card.hass = makeHass({});
     document.body.append(card);
-    await vi.waitFor(() => expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart TB\n  A --> B'));
+    await vi.waitFor(() => expect(render.mock.lastCall![1]).toBe('flowchart TB\n  A --> B'));
     card.remove();
   });
 
-  it('gives a Gantt chart the card width in the diagram itself, not in the shared config', async () => {
+  it('gives a Gantt chart the card width with its own render, not in the shared config', async () => {
     const card = new MermaidCard();
     card.setConfig({
       type: 'custom:mermaid-card',
@@ -353,7 +354,10 @@ describe('MermaidCard', () => {
     await vi.waitFor(() =>
       expect(render).toHaveBeenLastCalledWith(
         expect.any(String),
-        expect.stringMatching(/^gantt\n[\s\S]*%%\{init: \{"gantt":\{"useWidth":\d+/),
+        'gantt\n  section A\n  Wash :w, 08:00, 90m',
+        expect.objectContaining({
+          config: expect.objectContaining({ gantt: expect.objectContaining({ useWidth: 320 }) }),
+        }),
       ),
     );
     card.remove();
@@ -383,7 +387,13 @@ describe('MermaidCard', () => {
       report_errors: true,
     });
     push({ result: 'flowchart LR\n A[21.5]' });
-    await vi.waitFor(() => expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart LR\n A[21.5]'));
+    await vi.waitFor(() => expect(render.mock.lastCall![1]).toBe('flowchart LR\n A[21.5]'));
+
+    // Home Assistant turns text that reads as a Python literal into a value of its own.
+    push({ result: { state: 'heat', temperature: 21.5 } });
+    await vi.waitFor(() =>
+      expect(render.mock.lastCall![1]).toBe('flowchart\n{\n  "state": "heat",\n  "temperature": 21.5\n}'),
+    );
 
     push({ error: 'UndefinedError', level: 'ERROR' });
     await card.updateComplete;
@@ -391,6 +401,69 @@ describe('MermaidCard', () => {
 
     card.remove();
     await vi.waitFor(() => expect(unsubscribe).toHaveBeenCalled());
+  });
+});
+
+describe('MermaidCard renders that overlap', () => {
+  it('keeps the newer diagram when the older render finishes last', async () => {
+    let push: (message: unknown) => void = () => undefined;
+    const card = new MermaidCard();
+    card.setConfig({ type: 'custom:mermaid-card', content: "A[{{ states('sensor.t') }}]" });
+    card.hass = makeHass(
+      {},
+      vi.fn(async (callback: (message: unknown) => void) => {
+        push = callback;
+        return async () => undefined;
+      }),
+    );
+    document.body.append(card);
+    await card.updateComplete;
+
+    const finish: Record<string, () => void> = {};
+    const slow: MermaidApi['render'] = (_id, text) =>
+      new Promise((resolve) => {
+        finish[text] = () => resolve({ svg: `<svg><text>${text}</text></svg>` });
+      });
+    render.mockImplementationOnce(slow).mockImplementationOnce(slow);
+    push({ result: 'A[old]' });
+    await vi.waitFor(() => expect(Object.keys(finish)).toHaveLength(1));
+    push({ result: 'A[new]' });
+    await vi.waitFor(() => expect(Object.keys(finish)).toHaveLength(2));
+
+    const shown = () => card.shadowRoot!.querySelector('.diagram')!.textContent;
+    finish['flowchart\nA[new]']();
+    await vi.waitFor(() => expect(shown()).toContain('A[new]'));
+    finish['flowchart\nA[old]']();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(shown()).toContain('A[new]');
+    card.remove();
+  });
+
+  it('drops an automation fetched before its latest run', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    const sendMessagePromise = vi.fn(() => new Promise((resolve) => answers.push(resolve)));
+    const hassAt = (last_triggered: string) =>
+      ({
+        states: { 'automation.hall': { entity_id: 'automation.hall', state: 'on', attributes: { last_triggered } } },
+        themes: { darkMode: false },
+        connection: { sendMessagePromise },
+      }) as unknown as HomeAssistant;
+    const card = new MermaidCard();
+    card.setConfig({ type: 'custom:mermaid-card', automation: 'automation.hall' });
+    card.hass = hassAt('08:00');
+    document.body.append(card);
+    await card.updateComplete;
+    card.hass = hassAt('09:00');
+    await card.updateComplete;
+    expect(answers).toHaveLength(2);
+
+    const text = () => (card as unknown as { _text?: string })._text;
+    answers[1]({ config: { alias: 'Second', actions: [{ delay: 2, alias: 'Newer' }] } });
+    await vi.waitFor(() => expect(text()).toContain('Newer'));
+    answers[0]({ config: { alias: 'First', actions: [{ delay: 1, alias: 'Older' }] } });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(text()).toContain('Newer');
+    card.remove();
   });
 });
 
@@ -696,7 +769,7 @@ describe('localize', () => {
 });
 
 describe('diagram header', async () => {
-  const { KEYWORDS, diagramType, stripHeader, withHeader } = await import('../src/header');
+  const { KEYWORDS, diagramType, stripHeader } = await import('../src/header');
 
   it('reads a header behind front matter and comments, and nothing else', () => {
     expect(diagramType('flowchart LR\n  A --> B')).toBe('flowchart');
@@ -876,7 +949,7 @@ describe('MermaidCardEditor: add an entity as a node', () => {
     internals._addNode('sensor.outdoor_temp');
     expect(emitted).toHaveLength(1);
     expect(emitted[0].content).toBe(
-      `  A --> B\n  outdoor_temp["Outdoor #quot;north#quot;<br>{{ states('sensor.outdoor_temp', with_unit=True) }}"]`,
+      `  A --> B\n  outdoor_temp["Outdoor #quot;north#quot;<br>{{ states('sensor.outdoor_temp', with_unit=True) | replace('"', '#quot;') }}"]`,
     );
     expect(emitted[0].entities).toEqual({ A: 'light.a', outdoor_temp: 'sensor.outdoor_temp' });
   });
@@ -884,7 +957,9 @@ describe('MermaidCardEditor: add an entity as a node', () => {
   it('works on empty content and falls back to the entity id as name', () => {
     const { internals, emitted } = setup('');
     internals._addNode('light.unknown');
-    expect(emitted[0].content).toBe(`  unknown["light.unknown<br>{{ states('light.unknown', with_unit=True) }}"]`);
+    expect(emitted[0].content).toBe(
+      `  unknown["light.unknown<br>{{ states('light.unknown', with_unit=True) | replace('"', '#quot;') }}"]`,
+    );
   });
 
   it('does not add a blank line after content ending with a newline', () => {
@@ -904,6 +979,19 @@ describe('MermaidCardEditor: add an entity as a node', () => {
   it('avoids the reserved id end and keeps template braces out of the name', () => {
     const { internals, emitted } = setup('');
     internals._addNode('switch.end');
-    expect(emitted[0].content).toBe(`  end_2["Pump #123;#123; 1 }}<br>{{ states('switch.end', with_unit=True) }}"]`);
+    expect(emitted[0].content).toBe(
+      `  end_2["Pump #123;#123; 1 }}<br>{{ states('switch.end', with_unit=True) | replace('"', '#quot;') }}"]`,
+    );
+  });
+
+  it('avoids words Mermaid reads as a statement or as the diagram type', async () => {
+    const { default: mermaid } = await import('mermaid');
+    for (const word of ['class', 'end', 'flowchart', 'graph', 'interpolate', 'style', 'subgraph', 'timeline']) {
+      const { internals, emitted } = setup('');
+      internals._addNode(`sensor.${word}`);
+      const { content } = emitted[0];
+      expect(content, word).toContain(`  ${word}_2["`);
+      await mermaid.parse(withHeader(content!.replace(/\{\{.*\}\}/, 'on')));
+    }
   });
 });

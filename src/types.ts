@@ -24,6 +24,10 @@ export interface HomeAssistant {
   };
 }
 
+/** A `render_template` result as text: Home Assistant turns one that reads as a dict or list into JSON. */
+export const templateText = (result: unknown): string =>
+  typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+
 /** A Home Assistant action (tap_action format), passed on to Home Assistant as it is. */
 export type ActionConfig = { action: string; [key: string]: unknown };
 

@@ -1,15 +1,18 @@
 // Lazy loader for Mermaid. The library is embedded as a string (see rollup.config.js) and only
-// executed here, on the first diagram, as a classic script: its build assigns `globalThis.mermaid`
+// executed here, on the first diagram, as a classic script: its build assigns `globalThis.mermaidCardLib`
 // through a top-level `var`, which a module would keep private.
 import source from 'virtual:mermaid-source';
 import { findEdges, findTargets, shownText } from './entities';
 
 export interface MermaidApi {
   initialize(config: Record<string, unknown>): void;
-  render(id: string, text: string): Promise<{ svg: string; bindFunctions?: (element: Element) => void }>;
+  render(
+    id: string,
+    text: string,
+    options?: { config: Record<string, unknown> },
+  ): Promise<{ svg: string; bindFunctions?: (element: Element) => void }>;
   parse(text: string): Promise<unknown>;
-  /** Missing from an older Mermaid that another resource already put on the page. */
-  registerIconPacks?(packs: { name: string; icons: object }[]): void;
+  registerIconPacks(packs: { name: string; icons: object }[]): void;
 }
 
 export interface DiagramNode {
@@ -66,21 +69,26 @@ export async function listNodes(text: string): Promise<{ nodes: DiagramNode[]; e
 }
 
 declare global {
-  var mermaid: MermaidApi | undefined;
+  var mermaidCardLib: MermaidApi | undefined;
 }
 
 let loading: Promise<MermaidApi> | undefined;
 
 export function loadMermaid(): Promise<MermaidApi> {
   loading ??= new Promise<MermaidApi>((resolve, reject) => {
-    if (globalThis.mermaid) return resolve(globalThis.mermaid);
     const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     const script = document.createElement('script');
     script.src = url;
     script.onload = () => {
       URL.revokeObjectURL(url);
-      if (globalThis.mermaid) resolve(globalThis.mermaid);
-      else reject(new Error('Mermaid did not load'));
+      const mermaid = globalThis.mermaidCardLib;
+      if (!mermaid) return reject(new Error('Mermaid did not load'));
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'stricter', // diagrams may come from templates or an AI: no outside links or images
+        suppressErrorRendering: true,
+      });
+      resolve(mermaid);
     };
     script.onerror = () => {
       URL.revokeObjectURL(url);

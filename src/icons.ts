@@ -31,7 +31,7 @@ export function iconNames(text: string): string[] {
  */
 export async function registerIcons(mermaid: MermaidApi, text: string): Promise<void> {
   const names = iconNames(text);
-  if (!names.length || !mermaid.registerIconPacks || !customElements.get('ha-icon')) return;
+  if (!names.length || !customElements.get('ha-icon')) return;
   await Promise.all(
     names.map(async (name) => {
       if (!lookups.has(name)) lookups.set(name, lookUp(name));

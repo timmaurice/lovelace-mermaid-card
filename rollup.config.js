@@ -35,7 +35,8 @@ function logCardInfo() {
 // parse — and is only executed when the first diagram renders (see mermaid.ts).
 // Mermaid 13 ships as an ESM entry plus per-diagram chunks that import each other, and no longer
 // bundles ELK. A nested Rollup pass flattens Mermaid and ELK into one classic script that sets
-// `globalThis.mermaid`, the shape the 12 IIFE had.
+// `globalThis.mermaidCardLib`: a name of its own, so a Mermaid another resource put on the page and
+// this one leave each other alone.
 const MERMAID_SOURCE_ID = 'virtual:mermaid-source';
 const MERMAID_ENTRY_ID = '\0mermaid-entry';
 const MERMAID_ENTRY = `import mermaid from 'mermaid';
@@ -62,7 +63,7 @@ async function buildMermaid() {
   });
   const { output } = await bundle.generate({
     format: 'iife',
-    name: 'mermaid',
+    name: 'mermaidCardLib',
     exports: 'default',
     inlineDynamicImports: true,
     plugins: [terser({ format: { comments: false } })],
