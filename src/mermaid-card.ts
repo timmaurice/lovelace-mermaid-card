@@ -9,7 +9,7 @@ import { EXAMPLES, diagramType, withHeader } from './header';
 import { localize } from './localize';
 import { attachZoom } from './zoom';
 import cardStyles from './styles/card.styles.scss';
-import { DIRECTIONS, TEMPLATE, type HomeAssistant, type MermaidCardConfig } from './types';
+import { DIRECTIONS, TEMPLATE, templateText, type HomeAssistant, type MermaidCardConfig } from './types';
 
 const ELEMENT_NAME = 'mermaid-card';
 let renderCount = 0;
@@ -91,7 +91,7 @@ const PALETTE: [string, string][] = [
 ];
 
 type TraceSummary = { run_id: string; timestamp: { start: string } };
-type TemplateMessage = { result: string } | { error: string; level?: string };
+type TemplateMessage = { result: unknown } | { error: string; level?: string };
 
 export class MermaidCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
@@ -229,7 +229,7 @@ export class MermaidCard extends LitElement {
           return;
         }
         this._error = undefined;
-        this._text = String(message.result);
+        this._text = templateText(message.result);
       },
       { type: 'render_template', template: config.content, report_errors: true },
     );

@@ -5,7 +5,14 @@ import { localize } from './localize';
 import editorStyles from './styles/editor.styles.scss';
 import { DiagramNode, listNodes } from './mermaid';
 import { toBinding } from './entities';
-import { TEMPLATE, type HassEntity, type HomeAssistant, type MermaidCardConfig, type NodeBinding } from './types';
+import {
+  TEMPLATE,
+  templateText,
+  type HassEntity,
+  type HomeAssistant,
+  type MermaidCardConfig,
+  type NodeBinding,
+} from './types';
 
 export const EDITOR_ELEMENT_NAME = 'mermaid-card-editor';
 const MDI_DELETE = 'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z';
@@ -169,8 +176,8 @@ export class MermaidCardEditor extends LitElement {
       };
       const timer = setTimeout(() => done(blanked), 3000);
       // Both callers of done() run asynchronously, after this assignment.
-      const unsubscribe = connection.subscribeMessage<{ result?: string }>(
-        (message) => done(typeof message.result === 'string' ? { text: message.result, exact: true } : blanked),
+      const unsubscribe = connection.subscribeMessage<{ result?: unknown }>(
+        (message) => done('result' in message ? { text: templateText(message.result), exact: true } : blanked),
         { type: 'render_template', template: content, report_errors: true },
       );
       unsubscribe.catch(() => done(blanked));

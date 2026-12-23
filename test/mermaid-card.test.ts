@@ -385,6 +385,15 @@ describe('MermaidCard', () => {
     push({ result: 'flowchart LR\n A[21.5]' });
     await vi.waitFor(() => expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart LR\n A[21.5]'));
 
+    // Home Assistant turns text that reads as a Python literal into a value of its own.
+    push({ result: { state: 'heat', temperature: 21.5 } });
+    await vi.waitFor(() =>
+      expect(render).toHaveBeenLastCalledWith(
+        expect.any(String),
+        'flowchart\n{\n  "state": "heat",\n  "temperature": 21.5\n}',
+      ),
+    );
+
     push({ error: 'UndefinedError', level: 'ERROR' });
     await card.updateComplete;
     expect(card.shadowRoot!.querySelector('ha-alert')?.textContent).toContain('UndefinedError');
