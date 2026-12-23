@@ -288,6 +288,8 @@ Narrow the loop to what you want to see: `expand(label_entities('laundry'))` or 
 
 Home Assistant trims the rendered template, so its first line loses any indentation. Where indentation means structure (mind map, kanban), indent relative to that first line: put the top level at the start of the line.
 
+A state with a quote in it (a media title, a text sensor) ends the label early and breaks the diagram. Turn the quote into Mermaid's code for it: `{{ states('media_player.x') | replace('"', '#quot;') }}`. **Add an entity as a node** writes this for you.
+
 Mermaid's hexagon shape `A{{text}}` collides with template syntax. Wrap such a diagram in `{% raw %}…{% endraw %}` or write the braces as `{{ '{{' }}` and `{{ '}}' }}`.
 
 ### An automation and its last run

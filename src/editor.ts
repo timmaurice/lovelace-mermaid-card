@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, unsafeCSS } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { DIAGRAM_TYPES, EXAMPLES, diagramType, stripHeader, withHeader } from './header';
+import { DIAGRAM_TYPES, EXAMPLES, KEYWORDS, diagramType, stripHeader, withHeader } from './header';
 import { localize } from './localize';
 import editorStyles from './styles/editor.styles.scss';
 import { DiagramNode, listNodes } from './mermaid';
@@ -16,6 +16,9 @@ import {
 
 export const EDITOR_ELEMENT_NAME = 'mermaid-card-editor';
 const MDI_DELETE = 'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z';
+
+// Words that start a statement in a flowchart, or a diagram when first in the content: no node ids.
+const RESERVED_IDS = [...KEYWORDS, 'end', 'style', 'class', 'subgraph', 'interpolate'];
 
 interface Binding extends NodeBinding {
   node: string;
@@ -254,15 +257,19 @@ export class MermaidCardEditor extends LitElement {
   /** Appends a node showing the entity's name and state, and binds it, in one config change. */
   private _addNode(entityId: string | undefined): void {
     if (!entityId || !this._config) return;
-    // A lowercase `end` closes a subgraph in Mermaid, so it cannot be a node id.
-    const taken = new Set(['end', ...this._nodes.map((node) => node.id), ...this._rows.map((row) => row.node)]);
+    const taken = new Set([
+      ...RESERVED_IDS,
+      ...this._nodes.map((node) => node.id),
+      ...this._rows.map((row) => row.node),
+    ]);
     const base = entityId.split('.')[1]?.replace(/\W/g, '') || 'node';
     let id = base;
     for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
     const name = (this.hass?.states[entityId]?.attributes.friendly_name || entityId)
       .replace(/"/g, '#quot;')
       .replace(/\{/g, '#123;'); // `{{` or `{%` in a name would be read as a template
-    const line = `  ${id}["${name}<br>{{ states('${entityId}', with_unit=True) }}"]`;
+    // A quote in the state would end the label.
+    const line = `  ${id}["${name}<br>{{ states('${entityId}', with_unit=True) | replace('"', '#quot;') }}"]`;
     const content = this._config.content ?? '';
     this._rows = [...this._rows, { node: id, entity: entityId }];
     this._emit({

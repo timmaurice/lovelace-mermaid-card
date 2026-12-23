@@ -19,6 +19,7 @@ vi.mock('../src/mermaid', () => ({
 const { MermaidCard, applyDirection, cropDiagram, sizeDiagram } = await import('../src/mermaid-card');
 const { MermaidCardEditor, suggestEntity } = await import('../src/editor');
 const { localize } = await import('../src/localize');
+const { withHeader } = await import('../src/header');
 
 const entity = (entity_id: string, state: string): HassEntity => ({ entity_id, state, attributes: {} });
 
@@ -705,7 +706,7 @@ describe('localize', () => {
 });
 
 describe('diagram header', async () => {
-  const { KEYWORDS, diagramType, stripHeader, withHeader } = await import('../src/header');
+  const { KEYWORDS, diagramType, stripHeader } = await import('../src/header');
 
   it('reads a header behind front matter and comments, and nothing else', () => {
     expect(diagramType('flowchart LR\n  A --> B')).toBe('flowchart');
@@ -885,7 +886,7 @@ describe('MermaidCardEditor: add an entity as a node', () => {
     internals._addNode('sensor.outdoor_temp');
     expect(emitted).toHaveLength(1);
     expect(emitted[0].content).toBe(
-      `  A --> B\n  outdoor_temp["Outdoor #quot;north#quot;<br>{{ states('sensor.outdoor_temp', with_unit=True) }}"]`,
+      `  A --> B\n  outdoor_temp["Outdoor #quot;north#quot;<br>{{ states('sensor.outdoor_temp', with_unit=True) | replace('"', '#quot;') }}"]`,
     );
     expect(emitted[0].entities).toEqual({ A: 'light.a', outdoor_temp: 'sensor.outdoor_temp' });
   });
@@ -893,7 +894,9 @@ describe('MermaidCardEditor: add an entity as a node', () => {
   it('works on empty content and falls back to the entity id as name', () => {
     const { internals, emitted } = setup('');
     internals._addNode('light.unknown');
-    expect(emitted[0].content).toBe(`  unknown["light.unknown<br>{{ states('light.unknown', with_unit=True) }}"]`);
+    expect(emitted[0].content).toBe(
+      `  unknown["light.unknown<br>{{ states('light.unknown', with_unit=True) | replace('"', '#quot;') }}"]`,
+    );
   });
 
   it('does not add a blank line after content ending with a newline', () => {
@@ -913,6 +916,19 @@ describe('MermaidCardEditor: add an entity as a node', () => {
   it('avoids the reserved id end and keeps template braces out of the name', () => {
     const { internals, emitted } = setup('');
     internals._addNode('switch.end');
-    expect(emitted[0].content).toBe(`  end_2["Pump #123;#123; 1 }}<br>{{ states('switch.end', with_unit=True) }}"]`);
+    expect(emitted[0].content).toBe(
+      `  end_2["Pump #123;#123; 1 }}<br>{{ states('switch.end', with_unit=True) | replace('"', '#quot;') }}"]`,
+    );
+  });
+
+  it('avoids words Mermaid reads as a statement or as the diagram type', async () => {
+    const { default: mermaid } = await import('mermaid');
+    for (const word of ['class', 'end', 'flowchart', 'graph', 'interpolate', 'style', 'subgraph', 'timeline']) {
+      const { internals, emitted } = setup('');
+      internals._addNode(`sensor.${word}`);
+      const { content } = emitted[0];
+      expect(content, word).toContain(`  ${word}_2["`);
+      await mermaid.parse(withHeader(content!.replace(/\{\{.*\}\}/, 'on')));
+    }
   });
 });
