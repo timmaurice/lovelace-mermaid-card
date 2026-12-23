@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bindNodes, edgeDuration, isActive, stateColor } from '../src/entities';
+import type { MermaidApi } from '../src/mermaid';
 import { TEMPLATE, type HassEntity, type HomeAssistant, type MermaidCardConfig } from '../src/types';
 
-const render = vi.fn(async () => ({
+const render = vi.fn<MermaidApi['render']>(async () => ({
   svg: '<svg><g class="node" data-id="A"><rect></rect></g><g class="node" data-id="B"><rect></rect></g></svg>',
 }));
-const initialize = vi.fn();
 vi.mock('../src/mermaid', () => ({
-  loadMermaid: async () => ({ initialize, render }),
+  loadMermaid: async () => ({ render }),
   listNodes: async () => ({
     nodes: [
       { id: 'A', label: 'A – Heat pump' },
@@ -286,7 +286,7 @@ describe('MermaidCard', () => {
     await vi.waitFor(() => expect(card.shadowRoot!.querySelector('.node rect')).not.toBeNull());
 
     expect(subscribe).not.toHaveBeenCalled();
-    expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart LR\n A --> B');
+    expect(render.mock.lastCall![1]).toBe('flowchart LR\n A --> B');
     const rect = () => card.shadowRoot!.querySelector<SVGRectElement>('[data-id="A"] rect')!;
     expect(rect().style.getPropertyValue('fill')).toContain('inactive');
 
@@ -317,7 +317,7 @@ describe('MermaidCard', () => {
     card.hass = { ...makeHass({}), themes: { darkMode: true } };
     document.body.append(card);
     await vi.waitFor(() => expect(card.shadowRoot!.querySelector('svg')).not.toBeNull());
-    expect(initialize.mock.lastCall![0]).toMatchObject({ themeVariables: { darkMode: true } });
+    expect(render.mock.lastCall![2]!.config).toMatchObject({ themeVariables: { darkMode: true } });
     card.remove();
   });
 
@@ -338,11 +338,11 @@ describe('MermaidCard', () => {
     card.setConfig({ type: 'custom:mermaid-card', content: '  A --> B', direction: 'TB' });
     card.hass = makeHass({});
     document.body.append(card);
-    await vi.waitFor(() => expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart TB\n  A --> B'));
+    await vi.waitFor(() => expect(render.mock.lastCall![1]).toBe('flowchart TB\n  A --> B'));
     card.remove();
   });
 
-  it('gives a Gantt chart the card width in the diagram itself, not in the shared config', async () => {
+  it('gives a Gantt chart the card width with its own render, not in the shared config', async () => {
     const card = new MermaidCard();
     card.setConfig({
       type: 'custom:mermaid-card',
@@ -354,7 +354,10 @@ describe('MermaidCard', () => {
     await vi.waitFor(() =>
       expect(render).toHaveBeenLastCalledWith(
         expect.any(String),
-        expect.stringMatching(/^gantt\n[\s\S]*%%\{init: \{"gantt":\{"useWidth":\d+/),
+        'gantt\n  section A\n  Wash :w, 08:00, 90m',
+        expect.objectContaining({
+          config: expect.objectContaining({ gantt: expect.objectContaining({ useWidth: 320 }) }),
+        }),
       ),
     );
     card.remove();
@@ -384,15 +387,12 @@ describe('MermaidCard', () => {
       report_errors: true,
     });
     push({ result: 'flowchart LR\n A[21.5]' });
-    await vi.waitFor(() => expect(render).toHaveBeenLastCalledWith(expect.any(String), 'flowchart LR\n A[21.5]'));
+    await vi.waitFor(() => expect(render.mock.lastCall![1]).toBe('flowchart LR\n A[21.5]'));
 
     // Home Assistant turns text that reads as a Python literal into a value of its own.
     push({ result: { state: 'heat', temperature: 21.5 } });
     await vi.waitFor(() =>
-      expect(render).toHaveBeenLastCalledWith(
-        expect.any(String),
-        'flowchart\n{\n  "state": "heat",\n  "temperature": 21.5\n}',
-      ),
+      expect(render.mock.lastCall![1]).toBe('flowchart\n{\n  "state": "heat",\n  "temperature": 21.5\n}'),
     );
 
     push({ error: 'UndefinedError', level: 'ERROR' });

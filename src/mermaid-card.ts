@@ -283,23 +283,25 @@ export class MermaidCard extends LitElement {
     const token = ++this._renderToken;
     try {
       const mermaid = await loadMermaid();
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'stricter', // diagrams may come from templates or an AI: no outside links or images
-        suppressErrorRendering: true,
-        theme: 'base',
-        // Mermaid's themes read darkMode from the theme variables, not from the top level.
-        themeVariables: { ...this._themeVariables(), darkMode: Boolean(this.hass?.themes?.darkMode) },
-      });
       const source = applyDirection(
         withHeader(text, this._config?.diagram_type, this._config?.direction),
         this._config?.direction,
       );
       await registerIcons(mermaid, source);
-      const { svg, bindFunctions } = await mermaid.render(
-        `${ELEMENT_NAME}-${++renderCount}`,
-        this._withGanttWidth(source),
-      );
+      const { svg, bindFunctions } = await mermaid.render(`${ELEMENT_NAME}-${++renderCount}`, source, {
+        config: {
+          theme: 'base',
+          // Mermaid's themes read darkMode from the theme variables, not from the top level.
+          themeVariables: { ...this._themeVariables(), darkMode: Boolean(this.hass?.themes?.darkMode) },
+          // Gantt charts draw at a fixed width with small text; this one fills the card instead.
+          gantt: {
+            useWidth: Math.max((this._width || this._diagram?.clientWidth || 0) - 32, 320),
+            fontSize: 14,
+            sectionFontSize: 14,
+            barHeight: 24,
+          },
+        },
+      });
       if (token !== this._renderToken) return; // a newer render overtook this one
       await this.updateComplete;
       if (!this._diagram) return;
@@ -315,18 +317,6 @@ export class MermaidCard extends LitElement {
       if (token !== this._renderToken) return;
       this._error = error instanceof Error ? error.message : String(error);
     }
-  }
-
-  /**
-   * Gantt charts draw at a fixed width with small text; this one fills the card instead. Passed as
-   * a directive in the diagram, not through initialize(): that config is global, and the cards of
-   * a dashboard render interleaved, so one card's width would land on another's chart.
-   */
-  private _withGanttWidth(source: string): string {
-    if (diagramType(source) !== 'gantt') return source;
-    const width = Math.max((this._width || this._diagram?.clientWidth || 0) - 32, 320);
-    const gantt = { useWidth: width, fontSize: 14, sectionFontSize: 14, barHeight: 24 };
-    return `${source}\n%%{init: ${JSON.stringify({ gantt })}}%%`;
   }
 
   private _measure(): void {

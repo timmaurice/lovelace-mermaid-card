@@ -87,3 +87,18 @@ test('the editor lists the diagram nodes for binding', async ({ page }) => {
     )
     .toEqual(['HP', 'BOIL', 'L_HP_BOIL_0']);
 });
+
+test('a Mermaid another resource put on the page is neither used nor replaced', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { mermaid: unknown }).mermaid = {
+      version: 'other',
+      initialize: () => undefined,
+      render: async () => ({ svg: '<svg><text>other</text></svg>' }),
+    };
+  });
+  await page.goto(`/${urlPath}/0`);
+  await expect(page.locator('mermaid-card .node[data-id="BOIL"]')).toContainText('°C', { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { mermaid: { version: string } }).mermaid.version)).toBe(
+    'other',
+  );
+});
