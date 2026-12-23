@@ -285,7 +285,7 @@ export class MermaidCard extends LitElement {
       const mermaid = await loadMermaid();
       mermaid.initialize({
         startOnLoad: false,
-        securityLevel: 'strict', // diagrams may come from templates or an AI, so labels stay inert
+        securityLevel: 'stricter', // diagrams may come from templates or an AI: no outside links or images
         suppressErrorRendering: true,
         theme: 'base',
         // Mermaid's themes read darkMode from the theme variables, not from the top level.

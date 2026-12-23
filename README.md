@@ -249,6 +249,22 @@ content: |
 
 Math in labels (`$$…$$`, KaTeX) is not supported: Mermaid 13 moved it into a plugin the card does not bundle, to keep the card small.
 
+### Links and images
+
+A diagram's own links (`click B href "/lovelace/energy"`) and images (`A@{ img: "/local/plan.png" }`) work with paths on your Home Assistant. Outside addresses (`https://…`) are left out, because a diagram can come from a template or an AI and would let others see who opens the dashboard. To open an outside page, bind the node and give it a `url` action:
+
+```yaml
+type: custom:mermaid-card
+content: |
+  SUN[Sun] --> DOCS[Documentation]
+entities:
+  DOCS:
+    entity: sun.sun
+    tap_action:
+      action: url
+      url_path: https://www.home-assistant.io/integrations/sun/
+```
+
 ### Diagrams built from entities
 
 The whole diagram can come from a template. This Gantt chart shows every switch that is on, from the moment it was switched on until now; it grows each minute and shows a marker when nothing runs:
