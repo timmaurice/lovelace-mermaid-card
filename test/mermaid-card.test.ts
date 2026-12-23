@@ -404,6 +404,69 @@ describe('MermaidCard', () => {
   });
 });
 
+describe('MermaidCard renders that overlap', () => {
+  it('keeps the newer diagram when the older render finishes last', async () => {
+    let push: (message: unknown) => void = () => undefined;
+    const card = new MermaidCard();
+    card.setConfig({ type: 'custom:mermaid-card', content: "A[{{ states('sensor.t') }}]" });
+    card.hass = makeHass(
+      {},
+      vi.fn(async (callback: (message: unknown) => void) => {
+        push = callback;
+        return async () => undefined;
+      }),
+    );
+    document.body.append(card);
+    await card.updateComplete;
+
+    const finish: Record<string, () => void> = {};
+    const slow: MermaidApi['render'] = (_id, text) =>
+      new Promise((resolve) => {
+        finish[text] = () => resolve({ svg: `<svg><text>${text}</text></svg>` });
+      });
+    render.mockImplementationOnce(slow).mockImplementationOnce(slow);
+    push({ result: 'A[old]' });
+    await vi.waitFor(() => expect(Object.keys(finish)).toHaveLength(1));
+    push({ result: 'A[new]' });
+    await vi.waitFor(() => expect(Object.keys(finish)).toHaveLength(2));
+
+    const shown = () => card.shadowRoot!.querySelector('.diagram')!.textContent;
+    finish['flowchart\nA[new]']();
+    await vi.waitFor(() => expect(shown()).toContain('A[new]'));
+    finish['flowchart\nA[old]']();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(shown()).toContain('A[new]');
+    card.remove();
+  });
+
+  it('drops an automation fetched before its latest run', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    const sendMessagePromise = vi.fn(() => new Promise((resolve) => answers.push(resolve)));
+    const hassAt = (last_triggered: string) =>
+      ({
+        states: { 'automation.hall': { entity_id: 'automation.hall', state: 'on', attributes: { last_triggered } } },
+        themes: { darkMode: false },
+        connection: { sendMessagePromise },
+      }) as unknown as HomeAssistant;
+    const card = new MermaidCard();
+    card.setConfig({ type: 'custom:mermaid-card', automation: 'automation.hall' });
+    card.hass = hassAt('08:00');
+    document.body.append(card);
+    await card.updateComplete;
+    card.hass = hassAt('09:00');
+    await card.updateComplete;
+    expect(answers).toHaveLength(2);
+
+    const text = () => (card as unknown as { _text?: string })._text;
+    answers[1]({ config: { alias: 'Second', actions: [{ delay: 2, alias: 'Newer' }] } });
+    await vi.waitFor(() => expect(text()).toContain('Newer'));
+    answers[0]({ config: { alias: 'First', actions: [{ delay: 1, alias: 'Older' }] } });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(text()).toContain('Newer');
+    card.remove();
+  });
+});
+
 describe('applyDirection', () => {
   it('overrides, adds or keeps the flowchart direction', () => {
     expect(applyDirection('flowchart LR\n  A --> B', 'TD')).toBe('flowchart TD\n  A --> B');
